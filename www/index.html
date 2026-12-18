@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>CEPHE — Kırık Hat</title>
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./node_modules/three/build/three.module.js",
+      "three/addons/": "./node_modules/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" hidden>
+    <div id="vignette"></div>
+    <div id="damage-flash"></div>
+
+    <div id="crosshair">
+      <span class="ch ch-t"></span><span class="ch ch-b"></span>
+      <span class="ch ch-l"></span><span class="ch ch-r"></span>
+      <span id="ch-dot"></span>
+    </div>
+    <div id="hitmarker">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <div id="objective" class="panel">
+      <div class="panel-label">GÖREV</div>
+      <div id="objective-text">Meydanı temizle</div>
+      <div id="objective-sub">Direnen düşman: 4</div>
+    </div>
+
+    <div id="capture" hidden>
+      <div class="panel-label" id="capture-label">KÖPRÜYÜ ELE GEÇİR</div>
+      <div class="bar-track"><div id="capture-fill"></div></div>
+      <div id="capture-sub">Bölgede dur</div>
+    </div>
+
+    <div id="squad" class="panel">
+      <div class="panel-label">EKİBİN</div>
+      <div id="squad-list"></div>
+    </div>
+
+    <div id="bottom-left">
+      <div id="health-row">
+        <div id="health-bar"><div id="health-fill"></div></div>
+        <div id="health-num">100</div>
+      </div>
+      <div id="lowhp-note" hidden>YARALISIN</div>
+    </div>
+
+    <div id="bottom-right">
+      <div id="weapon-slots"></div>
+      <div id="weapon-line"><span id="weapon-name">MTK-74</span><span id="weapon-mode">OTOMATİK</span></div>
+      <div id="ammo-line"><span id="ammo">30</span><span class="ammo-sep">/</span><span id="reserve">120</span></div>
+      <div id="grenade-line">EL BOMBASI <span id="grenades">2</span></div>
+    </div>
+
+    <div id="reload-hint" hidden>ŞARJÖR DEĞİŞİYOR…</div>
+    <div id="revive-hint" hidden><kbd>E</kbd> Yoldaşını kaldır <span id="revive-fill"></span></div>
+    <div id="hurt-note" hidden></div>
+    <div id="toasts"></div>
+    <div id="suppress-note" hidden>BASKI ALTINDASIN</div>
+
+    <!-- dokunmatik kontroller -->
+    <div id="touch-ui" hidden>
+      <div id="look-zone"></div>
+      <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
+      <div id="touch-buttons">
+        <button id="tbtn-fire" class="tbtn">ATEŞ</button>
+        <button id="tbtn-ads" class="tbtn">NİŞAN</button>
+        <button id="tbtn-reload" class="tbtn">ŞARJÖR</button>
+        <button id="tbtn-grenade" class="tbtn">BOMBA</button>
+        <button id="tbtn-crouch" class="tbtn tbtn-small">EĞİL</button>
+        <button id="tbtn-order" class="tbtn tbtn-small">EKİP</button>
+        <button id="tbtn-weapon" class="tbtn tbtn-small">SİLAH</button>
+      </div>
+      <button id="tbtn-pause" class="tbtn tbtn-small">II</button>
+      </div>
+      <div id="rotate-hint">En iyi deneyim için telefonu yatay tut</div>
+    </div>
+  </div>
+
+  <!-- ================= BAŞLANGIÇ ================= -->
+  <div id="overlay-start" class="overlay">
+    <div class="overlay-inner">
+      <div class="game-badge">TAKTİK · PİYADE</div>
+      <h1>CEPHE<span class="title-sub">KIRIK HAT</span></h1>
+      <p class="lede">Bir şehir savaşı. Hattı öldürerek değil, <b>baskıyla</b> kırarsın:
+        düşmanı ateş altında tut, moralini çökert, meydanı ve köprüyü ele geçir.</p>
+      <div class="controls-grid desktop-only">
+        <div><kbd>W A S D</kbd> Hareket</div>
+        <div><kbd>Fare</kbd> Bak · <kbd>Sol tık</kbd> Ateş</div>
+        <div><kbd>Sağ tık</kbd> Nişan al</div>
+        <div><kbd>R</kbd> Şarjör</div>
+        <div><kbd>G</kbd> El bombası</div>
+        <div><kbd>Shift</kbd> Koş · <kbd>C</kbd> Eğil</div>
+        <div><kbd>Q</kbd> Ekip emri: mevzilen / ilerle</div>
+        <div><kbd>E</kbd> Yoldaşını kaldır</div>
+        <div><kbd>Esc</kbd> Duraklat</div>
+      </div>
+      <div class="controls-grid touch-only">
+        <div><kbd>Sol joystick</kbd> Hareket</div>
+        <div><kbd>Sağ ekran</kbd> Sürükleyerek bak</div>
+        <div><kbd>ATEŞ</kbd> Ateş et</div>
+        <div><kbd>NİŞAN</kbd> Nişan al</div>
+        <div><kbd>ŞARJÖR</kbd> Şarjör değiştir</div>
+        <div><kbd>BOMBA</kbd> El bombası</div>
+        <div><kbd>EĞİL</kbd> Eğil / kalk</div>
+        <div><kbd>EKİP</kbd> Mevzilen / ilerle</div>
+        <div><kbd>II</kbd> Duraklat</div>
+      </div>
+      <div class="menu-section">
+        <div class="menu-label">GÖREV SEÇ</div>
+        <div id="mission-list"></div>
+      </div>
+      <button id="btn-shop" class="btn-ghost">MAĞAZA · <span id="menu-points">0</span> PUAN</button>
+      <button id="btn-start" class="btn-primary">GÖREVE BAŞLA</button>
+      <p class="hint">Ses için kulaklık önerilir. İpucu: düşmanın üzerine sürekli ateş etmek onu saklanmaya ve kaçmaya zorlar.</p>
+    </div>
+  </div>
+
+  <!-- ================= DURAKLAT ================= -->
+  <div id="overlay-pause" class="overlay" hidden>
+    <div class="overlay-inner narrow">
+      <h2>DURAKLATILDI</h2>
+      <p class="lede small">Cephe bekliyor.</p>
+      <button id="btn-resume" class="btn-primary">DEVAM ET</button>
+      <button id="btn-restart-pause" class="btn-ghost">GÖREVİ YENİDEN BAŞLAT</button>
+    </div>
+  </div>
+
+  <!-- ================= MAĞAZA ================= -->
+  <div id="overlay-shop" class="overlay" hidden>
+    <div class="overlay-inner">
+      <div class="game-badge">TAHKİMAT</div>
+      <h2>MAĞAZA</h2>
+      <p class="lede small">Görevlerden kazandığın puanlarla silah, kıyafet ve güçlendirme al. Kayıt telefonunda saklanır.</p>
+      <div id="shop-points-line">PUAN: <span id="shop-points">0</span></div>
+      <div id="shop-grid"></div>
+      <button id="btn-shop-close" class="btn-ghost">KAPAT</button>
+    </div>
+  </div>
+
+  <!-- ================= BİTİŞ ================= -->
+  <div id="overlay-end" class="overlay" hidden>
+    <div class="overlay-inner narrow">
+      <h2 id="end-title">GÖREV TAMAM</h2>
+      <p id="end-text" class="lede small"></p>
+      <div id="end-stats" class="stats"></div>
+      <button id="btn-retry" class="btn-primary">TEKRAR OYNA</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

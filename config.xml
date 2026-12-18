@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="io.cephe.game" version="1.1.0" android-versionCode="110" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>CEPHE</name>
+    <description>CEPHE - Kırık Hat: taktik piyade oyunu</description>
+    <content src="index.html" />
+    <allow-intent href="http://*/*" />
+    <preference name="Orientation" value="landscape" />
+    <preference name="Fullscreen" value="true" />
+    <preference name="AndroidWindowSplashScreenBackground" value="#0b0d0a" />
+    <platform name="android">
+        <preference name="android-minSdkVersion" value="24" />
+    </platform>
+</widget>
